@@ -16,10 +16,10 @@ seen from Bern, a time-machine car on the road, and status lights.
 | Status | The car |
 |---|---|
 | **Idle** | parked, taillights on |
-| **Working** | wheels roll, cyan underglow pulses, stars twinkle |
-| **Waiting** for your approval | hazard lights blink until you answer |
-| **Done** | lightning time jump, brake lights, a shooting star, and a sound if theme sound is on |
-| **Error** | hazard lights blink three times, red glow, the sky dims |
+| **Working** | wheels roll, cyan underglow pulses, power runs up the cables, stars twinkle |
+| **Waiting** for your approval | hazard lights and cables blink amber until you answer |
+| **Done** | lightning time jump, the cables surge, brake lights, a shooting star, and a warp sound if theme sound is on |
+| **Error** | hazard lights blink three times, red glow on the road and the cables, the sky dims |
 
 In the app, done and error play once; the clips here repeat them.
 
@@ -58,3 +58,6 @@ pictures in `docs/`.
 
 Mountain skyline: [PeakFinder](https://www.peakfinder.com), view from the Gurten above Bern,
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Done sound: rebuilt from synth tones after
+[Warp Drive Initiate](https://freesound.org/s/630037/) by el_boss on Freesound (CC0).

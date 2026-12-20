@@ -108,3 +108,4 @@ test('the scene stays under the size the desktop app redraws', async ($) => {
   const longest = await sceneSource($)
   expect(longest.length < 55000).toBe(true)
 })
+

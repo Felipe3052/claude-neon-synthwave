@@ -26,18 +26,23 @@ const { theme } = makeColors({
   },
 })
 
-// The time-jump sound, timed to the done animation: about a second of electric crackle and
-// buzz while the bolts jump, a rising whoosh, then at 1.1 s (when the jump flash and the brake
-// lights come) a low thump and a bright synth arpeggio. Rests (0) delay a layer's notes.
-// The app plays it by itself when a turn ends, once the person turns the sound on.
+// The time-jump sound, rebuilt from "Warp Drive Initiate" by el_boss on Freesound (CC0,
+// freesound.org/s/630037): a low buzzing drive that climbs from about 100 Hz to 250 Hz and
+// swells for 1.15 s, a bright edge at its peak, then an abrupt stop, landing on the jump
+// flash and the brake lights. Made of the app's own tones and noise, no file.
 const JUMP: NonNullable<NonNullable<ThemeSetArgs['sound']>['cues']>['done'] = {
-  reverb: 0.35,
+  reverb: 0.2,
   layers: [
-    { wave: 'crackle', attack: 0.02, release: 1.0, gain: 0.35, filter: { type: 'highpass', hz: 1800 }, tremolo: { hz: 9, depth: 0.8 } },
-    { wave: 'saw', notes: ['A2'], attack: 0.02, release: 1.0, gain: 0.12, filter: { type: 'lowpass', hz: 900, to: 2600 }, tremolo: { hz: 14, depth: 0.9 } },
-    { wave: 'white', attack: 0.9, release: 0.35, gain: 0.22, filter: { type: 'bandpass', hz: 400, to: 5000 } },
-    { wave: 'sine', notes: [0, 0, 0, 'E2'], step: 0.37, release: 0.7, gain: 0.45, glide: -12 },
-    { wave: 'triangle', notes: [0, 0, 0, 'E5', 'G#5', 'B5', 'E6'], step: 0.37, release: 1.1, gain: 0.28 },
+    // the drive: a saw rising 16 semitones as its filter opens, with a fast flutter
+    { wave: 'saw', notes: ['G2'], glide: 16, attack: 1.15, release: 0.22, gain: 0.5, filter: { type: 'lowpass', hz: 320, to: 2200 }, tremolo: { hz: 11, depth: 0.35 } },
+    // its body an octave lower
+    { wave: 'square', notes: ['G1'], glide: 16, attack: 1.15, release: 0.22, gain: 0.3, filter: { type: 'lowpass', hz: 380 } },
+    // the rush under it
+    { wave: 'brown', attack: 1.1, release: 0.25, gain: 0.3, filter: { type: 'lowpass', hz: 220, to: 1400 } },
+    // the bright edge at the peak
+    { wave: 'triangle', notes: [0, 0, 0, 0, 'E5'], step: 0.29, attack: 0.01, release: 0.18, gain: 0.18, glide: -5 },
+    // and the low hit that ends it
+    { wave: 'sine', notes: [0, 0, 0, 0, 'E1'], step: 0.29, attack: 0.005, release: 0.3, gain: 0.55, glide: -7 },
   ],
 }
 
@@ -66,7 +71,11 @@ const WORKING_CSS =
   '.tw-a { animation: twinkle 2.8s ease-in-out infinite alternate; }' +
   '.tw-b { animation: twinkle 3.6s ease-in-out -1.3s infinite alternate; }' +
   '.tw-c { animation: twinkle 4.4s ease-in-out -2.2s infinite alternate; }' +
-  '@keyframes twinkle { from { opacity: 1; } to { opacity: 0.15; } }'
+  '@keyframes twinkle { from { opacity: 1; } to { opacity: 0.15; } }' +
+  // The conduits carry power to the reactor: a faint cyan glow and pulses running up them.
+  '.cable-glow { animation: ugBreathe 2.4s ease-in-out infinite alternate; }' +
+  '.cable-flow { opacity: 1; stroke-dasharray: 5 13; animation: cableFlow 1.1s linear infinite; }' +
+  '@keyframes cableFlow { to { stroke-dashoffset: 18; } }'
 
 // Done: a time jump. Jagged bolts crackle around the car in three short bursts while the
 // reactor brightens, then one cyan jump flash, then the brake lights flare over a cyan
@@ -127,6 +136,9 @@ const DONE_CSS =
   '@keyframes lightFade { 0%, 38% { opacity: 0; } 46% { opacity: 1; } 100% { opacity: 0; } }' +
   // Right after the jump a shooting star crosses the sky above the sun, once.
   '.shoot { animation: shootStar 1.1s ease-in 1.3s 1 both; }' +
+  // The conduits surge with the reactor's charge, peak on the jump, then fade.
+  '.cable-glow, .cable-flow { stroke: #cffafe; animation: cableSurge 3.2s ease-out 1 both; }' +
+  '@keyframes cableSurge { 0% { opacity: 0; } 34% { opacity: 0.7; } 44% { opacity: 1; } 100% { opacity: 0; } }' +
   '@keyframes shootStar { 0% { transform: translate(1900px, 40px); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(1340px, 211px); opacity: 0; } }'
 
 // Error: the hazard lights blink three times, once a second, over a red underglow.
@@ -136,12 +148,14 @@ const ERROR_CSS =
   '.ug-red { animation: redGlow 3.4s ease-in-out 1 both; }' +
   '.star-field { animation: starDim 3.4s ease-in-out 1 both; }' +
   '@keyframes starDim { 0% { opacity: 1; } 25% { opacity: 0.2; } 100% { opacity: 1; } }' +
+  '.cable-glow, .cable-flow { stroke: #f43f5e; animation: redGlow 3.4s ease-in-out 1 both; }' +
   '@keyframes redGlow { 0% { opacity: 0; } 15% { opacity: 0.9; } 80% { opacity: 0.6; } 100% { opacity: 0; } }'
 
 // Waiting on the person (a permission or sandbox prompt): the car stands still with its
 // hazard lights blinking, one blink every 1.2 s, until the prompt is answered.
 const WAITING_CSS =
   '.hazard { animation: hazardBlink 1.2s steps(1, end) infinite; }' +
+  '.cable-glow, .cable-flow { stroke: #fbbf24; animation: hazardBlink 1.2s steps(1, end) infinite; }' +
   '@keyframes hazardBlink { 0% { opacity: 1; } 50% { opacity: 0; } }'
 
 // The prompts that wait on the person's approval.
