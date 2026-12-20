@@ -51,18 +51,26 @@ function loop(css, period) {
 }
 
 const withFx = (svg, top, css) => svg.replace('</svg>', `${top}<style>${css}</style></svg>`)
-// The car and the sky above it, cut out of the full scene.
-const clip = svg =>
-  svg.replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, 'viewBox="1330 110 620 640" preserveAspectRatio="xMidYMid slice"')
+// The car and the sky above it, cut out of the full scene, with the status written on a
+// band along the bottom: every clip the same size, so a row of them lines up.
+const clip = (svg, label) =>
+  svg
+    .replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, 'viewBox="1330 110 620 700" preserveAspectRatio="xMidYMid slice"')
+    .replace(
+      /<\/svg>$/,
+      '<rect x="1330" y="752" width="620" height="58" fill="#0d0a1a" fill-opacity="0.86" />' +
+        '<rect x="1330" y="752" width="620" height="2" fill="#ec4899" />' +
+        `<text x="1640" y="792" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="3" fill="#f0ecff">${label}</text></svg>`,
+    )
 
 const docs = path.join(root, 'docs')
 fs.mkdirSync(docs, { recursive: true })
 const write = (name, svg) => fs.writeFileSync(path.join(docs, name), svg)
 
 write('scene.svg', BASE)
-write('idle.svg', clip(BASE))
-write('working.svg', clip(withFx(BASE, '', fx.WORKING_CSS)))
-write('waiting.svg', clip(withFx(BASE, '', fx.WAITING_CSS)))
-write('done.svg', clip(withFx(BASE, fx.DONE_TOP, loop(fx.DONE_CSS, 5))))
-write('error.svg', clip(withFx(BASE, '', loop(fx.ERROR_CSS, 4.5))))
+write('idle.svg', clip(BASE, 'IDLE'))
+write('working.svg', clip(withFx(BASE, '', fx.WORKING_CSS), 'WORKING'))
+write('waiting.svg', clip(withFx(BASE, '', fx.WAITING_CSS), 'WAITING'))
+write('done.svg', clip(withFx(BASE, fx.DONE_TOP, loop(fx.DONE_CSS, 5)), 'DONE'))
+write('error.svg', clip(withFx(BASE, '', loop(fx.ERROR_CSS, 4.5)), 'ERROR'))
 console.log('wrote', fs.readdirSync(docs).join(', '))

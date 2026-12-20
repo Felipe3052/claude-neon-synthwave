@@ -5,10 +5,21 @@ seen from Bern, a time-machine car on the road, and status lights.
 
 ![The scene at rest](docs/scene.svg)
 
-| Idle | Working | Waiting for you | Done | Error |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/idle.svg" width="150" alt="Idle"> | <img src="docs/working.svg" width="150" alt="Working"> | <img src="docs/waiting.svg" width="150" alt="Waiting"> | <img src="docs/done.svg" width="150" alt="Done"> | <img src="docs/error.svg" width="150" alt="Error"> |
-| parked, taillights on | wheels roll, cyan underglow pulses, stars twinkle | hazard lights blink until you answer | lightning time jump, brake lights, a shooting star, and a sound if theme sound is on | hazard lights blink three times, red glow, the sky dims |
+<p align="center">
+  <img src="docs/idle.svg" width="152" alt="Idle">
+  <img src="docs/working.svg" width="152" alt="Working">
+  <img src="docs/waiting.svg" width="152" alt="Waiting for you">
+  <img src="docs/done.svg" width="152" alt="Done">
+  <img src="docs/error.svg" width="152" alt="Error">
+</p>
+
+| Status | The car |
+|---|---|
+| **Idle** | parked, taillights on |
+| **Working** | wheels roll, cyan underglow pulses, stars twinkle |
+| **Waiting** for your approval | hazard lights blink until you answer |
+| **Done** | lightning time jump, brake lights, a shooting star, and a sound if theme sound is on |
+| **Error** | hazard lights blink three times, red glow, the sky dims |
 
 In the app, done and error play once; the clips here repeat them.
 

@@ -181,7 +181,10 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await update($, mood, (m): Mood => ({ mode: 'idle', n: m.n }))
     const set = await $.theme.set(LOOK).catch(async (err: unknown) => {
-      $.ui.toast(`Neon Synthwave: sound left out (${err instanceof Error ? err.message : String(err)})`)
+      const why = err instanceof Error ? err.message : String(err)
+      $.ui.toast(`Neon Synthwave: sound left out (${why})`)
+      // A toast is gone in seconds: keep the reason in the status line too.
+      $.ui.status(`Neon Synthwave: sound left out: ${why}`)
 
       return $.theme.set(SILENT_LOOK)
     })
