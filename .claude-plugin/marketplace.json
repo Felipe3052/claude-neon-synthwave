@@ -1,0 +1,13 @@
+{
+  "name": "claude-neon-synthwave",
+  "description": "Neon synthwave look for the Claude desktop app, with car lights that show what Claude is doing.",
+  "owner": {
+    "name": "Felipe3052"
+  },
+  "plugins": [
+    {
+      "name": "neon-synthwave",
+      "source": "./"
+    }
+  ]
+}
