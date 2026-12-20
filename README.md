@@ -34,9 +34,7 @@ claude plugin install neon-synthwave --marketplace Felipe3052/claude-neon-synthw
 In the desktop app: click + next to the prompt box, then Plugins, Add marketplace with
 `Felipe3052/claude-neon-synthwave`, then Add plugin.
 
-This repository is private: the install works for people invited to it on GitHub whose
-computer already holds a GitHub credential (an SSH key, or `gh auth login` then
-`gh auth setup-git`).
+No GitHub account is needed to install it.
 
 ## Changing the scene
 
