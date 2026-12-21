@@ -46,9 +46,10 @@ const JUMP: NonNullable<NonNullable<ThemeSetArgs['sound']>['cues']>['done'] = {
   ],
 }
 
+// No frost: a blurred panel is worked out again for every frame that moves behind it.
 const LOOK: ThemeSetArgs = {
   colors: theme,
-  backdrop: { scene: SCENE_NAME, glass: { blur: 6, tint: '#0d0a1a', opacity: 0.72 } },
+  backdrop: { scene: SCENE_NAME, glass: { blur: 0, tint: '#0d0a1a', opacity: 0.8 } },
   sound: { cues: { done: JUMP } },
 }
 
@@ -62,7 +63,11 @@ const mood = atom({ plugin: 'neon-synthwave', key: 'mood' } as const, { mode: 'i
 // effect is only CSS that switches them on. Small areas, no blur, so a frame costs little.
 // Every light changes slowly: at most one on/off swing per second.
 
-// Working: the wheels roll and the cyan underglow breathes.
+// Working on the desktop: a still scene with the lights on, and what moves left out of it.
+// hooks/drive.ts plays that over it on the GPU.
+const DRIVING_CSS = '.still, .far { opacity: 0; } .ug-cyan { opacity: 0.6; } .cable-glow { opacity: 0.7; }'
+
+// Working where no shader plays (mobile): the wheels roll and the cyan underglow breathes.
 const WORKING_CSS =
   // Only transform and opacity move here: the graphics card carries those without painting
   // the scene again. Anything else (dash offsets, widths, colors) repaints all of it.
@@ -263,6 +268,16 @@ export const register: Register = on => {
     }
 
     const m = await read($, mood)
+    if (e.surface === 'desktop' && m.mode === 'working') {
+      const { Shader, Svg } = $.ui.resolve(e)
+
+      return (
+        <Shader module="./drive.ts">
+          <Svg source={withEffect('', DRIVING_CSS, 0)} alt={ALT.working} />
+        </Shader>
+      )
+    }
+
     const { Svg } = $.ui.resolve(e)
 
     return <Svg source={sceneFor(m)} alt={ALT[m.mode]} isInteractive />

@@ -24,19 +24,20 @@ test('the backdrop follows the agent: working, then done, then error', async ($,
   on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
   on('turn.complete', () => ({ text: '' }))
 
-  expect(await sceneSource($)).not.toContain('ugBreathe')
+  expect(await sceneSource($)).not.toContain('.still, .far { opacity: 0; }')
 
   await $.turn.start(start)
-  expect(await sceneSource($)).toContain('ugBreathe')
-  // Driving may only move and fade: a dash offset repaints the whole scene every frame.
-  expect(await sceneSource($)).toContain('runNear')
-  expect(await sceneSource($)).not.toContain('stroke-dashoffset')
+  // Driving: the desktop plays drive.ts over a still picture, so nothing in the Svg may move.
+  const driving = await sceneSource($)
+  expect(driving).toContain('.still, .far { opacity: 0; }')
+  expect(driving).not.toContain('animation: runRow')
+  expect(driving).not.toContain('infinite')
 
   await $.turn.complete(finish('answer'))
   const done = await sceneSource($)
   expect(done).toContain('brakeTap')
   expect(done).toContain('shootStar')
-  expect(done).not.toContain('ugBreathe')
+  expect(done).not.toContain('.still, .far')
 
   await $.turn.start(start)
   await $.turn.complete(finish('error'))
@@ -63,7 +64,7 @@ test('a subagent turn leaves the backdrop alone', async ($, on) => {
   on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
 
   await $.turn.start({ ...start, agentId: 'sub' } as TurnStartInput)
-  expect(await sceneSource($)).not.toContain('ugBreathe')
+  expect(await sceneSource($)).not.toContain('.still, .far { opacity: 0; }')
 })
 
 test('an approval prompt blinks the hazard lights until it is answered', async ($, on) => {
@@ -81,10 +82,10 @@ test('an approval prompt blinks the hazard lights until it is answered', async (
   await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
   const waiting = await sceneSource($)
   expect(waiting).toContain('hazardBlink 1.2s')
-  expect(waiting).not.toContain('ugBreathe')
+  expect(waiting).not.toContain('.still, .far { opacity: 0; }')
 
   await $.session.state({ status: 'busy' })
-  expect(await sceneSource($)).toContain('ugBreathe')
+  expect(await sceneSource($)).toContain('.still, .far { opacity: 0; }')
 })
 
 test('the lights a status switches on are in the scene', async ($) => {
@@ -121,4 +122,20 @@ test('the scene stays under the size the desktop app redraws', async ($, on) => 
   const longest = await sceneSource($)
   expect(longest).toContain('brakeTap')
   expect(longest.length < 95000).toBe(true)
+})
+
+test('the road runs in a shader on the desktop, in the Svg on mobile', async ($, on) => {
+  on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
+  await $.turn.start(start)
+
+  const desktop = await $.ui.mount(BACKDROP)
+  expect(JSON.stringify(await desktop.find({ type: 'Shader' }))).toContain('drive.ts')
+  await desktop.unmount()
+
+  const mobile = await $.ui.mount({ ...BACKDROP, surface: 'mobile' })
+  const svg = JSON.stringify(await mobile.find({ type: 'Svg' }))
+  await mobile.unmount()
+  expect(svg).toContain('runNear')
+  // A dash offset would repaint the whole scene every frame.
+  expect(svg).not.toContain('stroke-dashoffset')
 })

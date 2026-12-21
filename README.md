@@ -16,7 +16,7 @@ seen from Bern, a time-machine car on the road, and status lights.
 | Status | The car |
 |---|---|
 | **Idle** | parked, taillights on |
-| **Working** | the road rushes by, wheels roll, cyan underglow pulses, power climbs the cables, stars twinkle |
+| **Working** | the road rushes by, wheels roll, cyan underglow pulses, power climbs the cables |
 | **Waiting** for your approval | hazard lights, underglow and cables blink amber until you answer |
 | **Done** | lightning time jump, the cables surge, brake lights, a shooting star, and a warp sound if theme sound is on |
 | **Error** | brake lights, underglow and cables swell red three times, then keep a faint glow until your next message; the sky dims |
