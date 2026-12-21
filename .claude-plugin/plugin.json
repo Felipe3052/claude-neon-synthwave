@@ -1,6 +1,6 @@
 {
   "name": "neon-synthwave",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Neon synthwave look: animated highway backdrop that glows while Claude works and flashes when a turn finishes.",
   "types": "./types/index.d.ts"
 }

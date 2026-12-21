@@ -55,11 +55,11 @@ const withFx = (svg, top, css) => svg.replace('</svg>', `${top}<style>${css}</st
 // band along the bottom: every clip the same size, so a row of them lines up.
 const clip = (svg, label) =>
   svg
-    .replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, 'viewBox="1330 110 620 700" preserveAspectRatio="xMidYMid slice"')
+    .replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, 'viewBox="1360 108 560 702" preserveAspectRatio="xMidYMid slice"')
     .replace(
       /<\/svg>$/,
-      '<rect x="1330" y="752" width="620" height="58" fill="#0d0a1a" fill-opacity="0.86" />' +
-        '<rect x="1330" y="752" width="620" height="2" fill="#ec4899" />' +
+      '<rect x="1360" y="752" width="560" height="58" fill="#0d0a1a" fill-opacity="0.86" />' +
+        '<rect x="1360" y="752" width="560" height="2" fill="#ec4899" />' +
         `<text x="1640" y="792" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="3" fill="#f0ecff">${label}</text></svg>`,
     )
 

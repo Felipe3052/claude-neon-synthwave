@@ -1,15 +1,14 @@
 """Draws a Swiss panorama into scene/backdrop.svg: Eiger, Moench and Jungfrau as
 seen from the north, at dusk, stylised in the scene's own neon palette.
 
-What makes them read as those mountains: three sharp summits close together on
-high saddles, one continuous wall; the Jungfrau the broadest and highest, with a
-snowy shoulder on its left and a steep drop on its right. Snow covers most of the
-wall, down to a ragged snow line; the flanks away from the sun lie in shadow. In
-front: a band of evening fog and dark hills with firs.
+The skyline is the real one (bern-skyline.json). The wall under it is computed: a
+surface with ribs and gullies fanning out from every summit, lit from the sun and
+traced into a few tones, with bare rock along the ribs and the Eiger's north face as
+one dark wall. The last light sits on the summits, the feet lie in blue. In front: a
+nearer ridge, the pre-Alps, evening fog and dark hills with firs.
 
-Ridges are hand-set key points (x, height above the horizon) roughened by a
-seeded midpoint displacement, so a run always draws the same picture. Everything
-is static, plain paths and gradients with no filter or mask.
+Everything is seeded, so a run always draws the same picture, and static: plain paths
+and gradients with no filter or mask.
 
 Run: python scripts/make-swiss.py   (then scripts/build-scene.py)
 To go back to the generated ranges: python scripts/make-mountains.py
@@ -155,95 +154,6 @@ def summits(points, prom):
     return tops, saddles
 
 
-def spur(rng, x, y, floor, lean):
-    """A rib running down from (x, y), leaning sideways, never quite straight."""
-    out, h, px = [(x, y)], y, x
-    while h > floor:
-        drop = min(h - floor, rng.uniform(9, 18))
-        h -= drop
-        px += drop * lean + rng.uniform(-7, 7)
-        out.append((px, h))
-    return out
-
-
-def faces(points, foot, seed, prom=7.0):
-    """What gives the wall its depth: from every summit an arete runs down toward the
-    viewer. The face away from the sun lies in shadow, the arete itself catches light.
-    Long flanks get smaller ribs, each with its own sliver of shadow."""
-    rng = random.Random(seed)
-    tops, saddles = summits(points, prom)
-    dark, edge = [], []
-    for t in tops:
-        x, y = points[t]
-        lefts = [i for i in saddles if i < t]
-        rights = [i for i in saddles if i > t]
-        if y < 100 or not 0 <= x <= 1920 or abs(x - SUN_X) < 110 or not lefts or not rights:
-            continue
-        sun = 1 if x < SUN_X else -1
-        left, right = max(lefts), min(rights)
-        back = left if sun > 0 else right
-        rib = spur(rng, x, y, at(foot, x) - 6, 0.34 * sun)
-        ridge = points[min(back, t):max(back, t) + 1]
-        if sun < 0:
-            ridge = ridge[::-1]
-        sx, fx = points[back][0], rib[-1][0]
-        base = [(fx + (sx - fx) * k / 4, at(foot, fx + (sx - fx) * k / 4) - 4) for k in range(5)]
-        dark.append(rel(ridge + rib[1:] + base, True))
-        edge.append(rel(rib))
-        for side in (left, right):
-            span = abs(points[side][0] - x)
-            for k in range(1, int(span // 50) + 1):
-                qx = x + (points[side][0] - x) * min(0.92, k * 50 / span)
-                qy = at(points, qx)
-                floor = max(at(foot, qx) - 4, qy - rng.uniform(34, 70))
-                if qy - floor < 18:
-                    continue
-                r = spur(rng, qx, qy, floor, 0.45 * sun)
-                wide = rng.uniform(13, 24)
-                back_edge = [(px - sun * wide * (1 - 0.7 * k / len(r)) + rng.uniform(-4, 4), h)
-                             for k, (px, h) in enumerate(r)][1:]
-                bx = qx - sun * wide
-                dark.append(rel(r + back_edge[::-1] + [(bx, at(points, bx))], True))
-    return ' '.join(dark), ' '.join(edge)
-
-
-def buttress(rng, x, low, high, wide, lean):
-    """A rib of bare rock rising out of the snow line: broad at the foot, running
-    to a ragged point up the fall line."""
-    top = (x + lean * high, low + high)
-    left = [(x - wide * (1 - t) * rng.uniform(0.7, 1.15) + lean * high * t, low + high * t) for t in (0, 0.22, 0.45, 0.7)]
-    right = [(x + wide * (1 - t) * rng.uniform(0.6, 1.1) + lean * high * t, low + high * t * rng.uniform(0.85, 1.05))
-             for t in (0.72, 0.5, 0.26, 0)]
-    return rel(left + [top] + right, True)
-
-
-def rocks(points, foot, seed, ex):
-    """Bare rock where snow does not hold: buttresses climbing from the snow line,
-    and the Eiger's north face as one great dark wall with snow gullies."""
-    rng = random.Random(seed)
-    out = []
-    x = 20.0
-    while x < 1900:
-        low = at(foot, x) - 3
-        room = at(points, x) - low
-        if room > 34 and abs(x - SUN_X) > 110 and abs(x - ex) > 50:
-            lean = 0.3 if x < SUN_X else -0.3
-            high = room * rng.uniform(0.3, 0.72)
-            top_x = x + lean * high
-            high = min(high, at(points, top_x) - low - 8)
-            if high > 14:
-                out.append(buttress(rng, x, low, high, rng.uniform(9, 19), lean))
-        x += rng.uniform(34, 58)
-    ey = at(points, ex)
-    # the Nordwand: a broad triangle from just under the summit to the foot
-    out.append(rel([(ex - 2, ey - 7), (ex + 13, ey - 30), (ex + 20, ey - 33), (ex + 45, at(foot, ex + 45) + 4),
-                    (ex + 22, at(foot, ex + 22) - 3), (ex + 12, at(foot, ex + 12) + 26),
-                    (ex + 4, at(foot, ex + 4) - 2), (ex - 20, at(foot, ex - 20) + 9),
-                    (ex - 40, at(foot, ex - 40) - 1), (ex - 26, ey - 48), (ex - 17, ey - 45),
-                    (ex - 11, ey - 26)], True))
-    return ' '.join(out)
-
-
 def snow(points, seed, lo=108.0, hi=150.0):
     """Snow over most of the wall, down to a ragged snow line with a few glacier
     tongues. Steep rock holds less, so the steepest pitches show darker."""
@@ -257,6 +167,10 @@ def snow(points, seed, lo=108.0, hi=150.0):
             bs = [b for _, _, b in run]
             bs = [sum(bs[max(0, i - 1):i + 2]) / len(bs[max(0, i - 1):i + 2]) for i in range(len(bs))]
             top = [(x, y) for x, y, _ in run]
+            for end, i in ((0, 1), (-1, -2)):
+                if 0 < run[end][0] < 1912:
+                    bs[end] = run[end][1]
+                    bs[i] = (bs[i] + run[i][1]) / 2
             bottom = [(x, b) for (x, _, _), b in zip(reversed(run), reversed(bs))]
             out.append(rel(top + bottom, True))
             foot.extend((x, b) for (x, _, _), b in zip(run, bs))
@@ -405,6 +319,154 @@ def simplify(points, eps):
     return simplify(points[:k + 1], eps)[:-1] + simplify(points[k:], eps)
 
 
+# ---------------------------------------------------------------- relief
+# The wall is not drawn shape by shape: a surface is computed for it (each summit a cone
+# whose ribs fan out down the fall line, gullies where two cones meet, finer ribs on top),
+# lit from the sun, and the tones are traced into outlines.
+
+def noise(seed):
+    """Smooth value noise over the plane, 0 to 1, the same for the same seed."""
+    cache = {}
+
+    def corner(i, j):
+        if (i, j) not in cache:
+            cache[i, j] = random.Random((i * 73856093) ^ (j * 19349663) ^ (seed * 83492791)).random()
+        return cache[i, j]
+
+    def value(x, y):
+        i, j = math.floor(x), math.floor(y)
+        u, v = x - i, y - j
+        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+        a = corner(i, j) + (corner(i + 1, j) - corner(i, j)) * u
+        b = corner(i, j + 1) + (corner(i + 1, j + 1) - corner(i, j + 1)) * u
+        return a + (b - a) * v
+    return value
+
+
+def relief(points, floor, seed, eiger=None, dx=3.0, dy=2.6, prom=3.0, fine=1.0):
+    """Light and rock over the wall between the ridge line and floor. Rows follow the
+    ridge, so the shapes end exactly on it. Returns the grid and two fields."""
+    n1, n2, n3, n4, n5 = (noise(seed + k) for k in range(5))
+    tops, _ = summits(points, prom)
+    cones = [points[t] for t in tops]
+    cols = int(1920 / dx) + 1
+    crest = [at(points, i * dx) for i in range(cols)]
+    rows = int(max(c - at(floor, i * dx) for i, c in enumerate(crest)) / dy) + 3
+
+    def surface(x, y):
+        wx = x + 16 * (n1(x / 34, y / 30) - 0.5) + 6 * (n1(x / 11 + 9, y / 12) - 0.5)
+        best = []
+        for cx, cy in cones:
+            if abs(cx - x) < 190:
+                drop = max(0.0, cy - y)
+                fan = (wx - cx) / (0.45 + drop / 60)
+                best.append((-0.55 * abs(wx - cx) - 0.25 * drop + 0.12 * cy, fan, cx))
+        if not best:
+            return 0.0, 0.0, 0.0
+        top = max(b[0] for b in best)
+        z = w = 0.0
+        for h, fan, cx in best:
+            if h < top - 14:
+                continue
+            k = math.exp((h - top) / 4)
+            r1 = 1 - abs(2 * n2(fan / 15 + cx, y / 90) - 1)
+            r2 = 1 - abs(2 * n3(fan / 6.5 + cx, y / 38) - 1)
+            z += k * (h + 15 * r1 + 6.5 * r2 * fine)
+            w += k
+        _, fan, cx = max(best)
+        return z / w + 3.2 * fine * n4(x / 5, y / 6), fan, cx
+
+    light, rock = [], []
+    for j in range(rows):
+        lit_row, rock_row = [], []
+        for i in range(cols):
+            x = i * dx
+            y = crest[i] - j * dy
+            if y < at(floor, x) - dy:
+                lit_row.append(-1.0)
+                rock_row.append(-1.0)
+                continue
+            _, fan, cone = surface(x, y)
+            gx = (surface(x + 2, y)[0] - surface(x - 2, y)[0]) / 4
+            gy = (surface(x, y + 2)[0] - surface(x, y - 2)[0]) / 4
+            sun = max(-1.0, min(1.0, (SUN_X - x) / 90))
+            lit = (-gx * sun * 0.9 - gy * 0.35 + 0.42) / math.sqrt(1 + gx * gx + gy * gy)
+            # rock: ribs that run down the fall line, broken by level ledges of snow
+            ribs = n2(fan / 5.5 + cone + 31, y / 34)
+            ledge = n5(x / 24, y / 4.6 + x / 55)
+            r = 0.95 * ribs + 0.42 * ledge + 0.12 * min(math.hypot(gx, gy), 1.7) + 0.0013 * j * dy - 1.0
+            if j < 3:
+                r -= 0.12
+            if eiger:
+                # the Nordwand: one dark wall under the summit, wider to its right, with a few snow bands
+                ex, ey = eiger
+                d = ey - y
+                ragged = 9 * (n1(y / 9, 3.3) - 0.5) + 7 * (n4(x / 7, y / 7) - 0.5)
+                if d > 6 and -(3 + d * 0.30) < x - ex + ragged < 4 + d * 0.78:
+                    r = max(r, 0.30 - 1.6 * max(0.0, n5(x / 15 + 7, y / 4.4 - x / 38) - 0.55))
+                    lit -= 0.5
+            lit_row.append(lit)
+            rock_row.append(r)
+        light.append(lit_row)
+        rock.append(rock_row)
+    return (dx, dy, crest), light, rock
+
+
+def trace(grid, field, level, least=16.0, eps=0.7):
+    """Outlines around everything above level (marching squares), as one path."""
+    dx, dy, crest = grid
+    rows, cols = len(field), len(field[0])
+    pad = -9.0
+
+    def val(i, j):
+        return field[j][i] if 0 <= i < cols and 0 <= j < rows else pad
+
+    def place(i, j):
+        i = max(0.0, min(cols - 1.0, i))
+        j = max(0.0, j)
+        k = min(cols - 2, int(i))
+        return i * dx, crest[k] + (crest[k + 1] - crest[k]) * (i - k) - j * dy
+
+    follow = {}
+
+    def cut(i0, j0, i1, j1):
+        a, b = val(i0, j0), val(i1, j1)
+        t = (level - a) / (b - a)
+        return i0 + (i1 - i0) * t, j0 + (j1 - j0) * t
+
+    for j in range(-1, rows):
+        for i in range(-1, cols):
+            c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            on = [val(*q) > level for q in c]
+            if all(on) or not any(on):
+                continue
+            ins, outs = [], []
+            for k in range(4):
+                a, b = c[k], c[(k + 1) % 4]
+                if on[k] != on[(k + 1) % 4]:
+                    key = (min(a, b), max(a, b))
+                    (outs if on[k] else ins).append((key, cut(*key[0], *key[1])))
+            if len(outs) == 2 and sum(val(*q) for q in c) / 4 > level:
+                ins.reverse()
+            for (ka, pa), (kb, pb) in zip(outs, ins):
+                follow[ka] = (kb, pa)
+    shapes = []
+    while follow:
+        key = next(iter(follow))
+        ring = []
+        while key in follow:
+            key, q = follow.pop(key)
+            ring.append(place(*q))
+        area = abs(sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]))) / 2
+        if area < least or len(ring) < 4:
+            continue
+        half = len(ring) // 2
+        ring = simplify(ring[:half + 1], eps)[:-1] + simplify(ring[half:] + ring[:1], eps)[:-1]
+        if len(ring) > 2:
+            shapes.append(rel(ring, True))
+    return ''.join(shapes)
+
+
 def from_peakfinder():
     """The real skyline seen from the Gurten above Bern, from PeakFinder's vector
     export (scripts/bern-skyline.json: the upper envelope of every ridge line, one
@@ -422,7 +484,7 @@ def from_peakfinder():
         return (az - left) * per_deg
 
     # a light smoothing over three samples (0.3 degrees) takes out the sub-pixel jitter
-    deg = [sum(deg[max(0, i - 1):i + 2]) / len(deg[max(0, i - 1):i + 2]) for i in range(len(deg))]
+    deg = [(deg[max(0, i - 1)] + 2 * d + deg[min(len(deg) - 1, i + 1)]) / 4 for i, d in enumerate(deg)]
 
     out = []
     for i, d in enumerate(deg):
@@ -431,7 +493,7 @@ def from_peakfinder():
             h = 92 + d * 80
             dip = math.exp(-((x - SUN_X) / 78.0) ** 2)
             out.append((round(x, 1), round(h - (h - 36) * 0.8 * dip, 1)))
-    out = simplify(out, 1.3)
+    out = simplify(out, 0.7)
     peaks = []
     for name, az in data['peaks_azimuth'].items():
         if name in ('Niesen', 'Stockhorn', 'Breithorn'):
@@ -447,10 +509,7 @@ main, peaks = from_peakfinder()
 far, _ = roughen(FAR, 5, 0.04, step=12)
 fore, _ = roughen(FORE, 17, 0.03, step=10)
 near, firs = hills(42)
-snow_main, foot = snow(main, 9)
-dark, edges = faces(main, foot, 31)
-eiger = max((q for q in main if 540 < q[0] < 760), key=lambda q: q[1])[0]
-bare = rocks(main, foot, 12, eiger)
+eiger = max((q for q in main if 570 < q[0] < 650), key=lambda q: q[1])[0]
 
 # A nearer ridge of rock and snow between the high wall and the pre-Alps: the overlap
 # is what reads as distance.
@@ -461,8 +520,12 @@ MID = [
     (1800, 46), (1870, 70), (1920, 74),
 ]
 mid, _ = roughen([(x, 34 + (h - 34) * 0.7) for x, h in MID], 23, 0.07, step=16)
-snow_mid, _ = snow(mid, 41, 92.0, 106.0)
-dark_mid, _ = faces(mid, [(0, 56), (1920, 56)], 53, prom=8.0)
+grid, light, rock = relief(main, [(x, h - 8) for x, h in mid], 31, (eiger, at(main, eiger)))
+lit_main, high_main, rock_main = trace(grid, light, 0.36), trace(grid, light, 0.74), trace(grid, rock, 0.0)
+grid_mid, light_mid, _ = relief(mid, [(x, h - 8) for x, h in fore], 77, dx=5.0, dy=4.0, prom=6.0, fine=0.5)
+dim_main = trace(grid, light, 0.12, 90.0, 1.5)
+lit_mid = trace(grid_mid, light_mid, 0.5, 40.0, 1.0)
+print('eiger', eiger, 'chars', len(lit_main), len(high_main), len(rock_main), len(lit_mid))
 
 DEFS = """    <!-- Mountains: the Bernese Alps from Bern at dusk, the pre-Alps, fog, hills and firs -->
     <linearGradient id="mtnFar" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -481,16 +544,37 @@ DEFS = """    <!-- Mountains: the Bernese Alps from Bern at dusk, the pre-Alps, 
       <stop offset="0%" stop-color="#100822" />
       <stop offset="100%" stop-color="#06040d" />
     </linearGradient>
-    <linearGradient id="alpenglow" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="395">
-      <stop offset="0%" stop-color="#ffdcf2" />
-      <stop offset="45%" stop-color="#d3acf2" />
-      <stop offset="100%" stop-color="#7a60c4" />
+    <!-- Alpenglow: the last light catches the summits, the feet already lie in blue -->
+    <linearGradient id="alpenglow" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="430">
+      <stop offset="0%" stop-color="#ffabb8" />
+      <stop offset="35%" stop-color="#ee9fd0" />
+      <stop offset="65%" stop-color="#8f78d2" />
+      <stop offset="100%" stop-color="#6a4fa8" stop-opacity="0" />
     </linearGradient>
-    <radialGradient id="rimLight" gradientUnits="userSpaceOnUse" cx="1640" cy="360" r="1100">
-      <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="30%" stop-color="#ffc2ea" />
-      <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.5" />
+    <linearGradient id="snowShade" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="440">
+      <stop offset="0%" stop-color="#8558b8" />
+      <stop offset="60%" stop-color="#46389a" />
+      <stop offset="100%" stop-color="#2b1a5c" />
+    </linearGradient>
+    <linearGradient id="rock" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="430">
+      <stop offset="0%" stop-color="#4a2068" stop-opacity="0.85" />
+      <stop offset="60%" stop-color="#241656" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#241656" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="glint" gradientUnits="userSpaceOnUse" x1="0" y1="250" x2="0" y2="370">
+      <stop offset="0%" stop-color="#ffe6d2" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#ffc2ea" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="rimLight" gradientUnits="userSpaceOnUse" cx="1640" cy="330" r="1200">
+      <stop offset="0%" stop-color="#fff1dc" />
+      <stop offset="30%" stop-color="#ffc2ea" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.3" />
     </radialGradient>
+    <linearGradient id="ridgeFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1920" y2="0">
+      <stop offset="0%" stop-color="#d9b8f5" />
+      <stop offset="60%" stop-color="#ffc2ea" />
+      <stop offset="74%" stop-color="#ffc2ea" stop-opacity="0" />
+    </linearGradient>
     <linearGradient id="fogBand" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#c79bff" stop-opacity="0" />
       <stop offset="55%" stop-color="#e3b2ff" stop-opacity="0.35" />
@@ -500,23 +584,22 @@ DEFS = """    <!-- Mountains: the Bernese Alps from Bern at dusk, the pre-Alps, 
 
 BODY = f"""  <!-- Far range: none, from Bern nothing shows above the high Alps -->
   <!-- The high Alps from Bern: Schreckhorn, Eiger, Moench, Jungfrau and the ridge beyond -->
-  <path d="{body(main)}" fill="url(#mtnMid)" />
-  <path d="{snow_main}" fill="url(#alpenglow)" />
-  <path d="{bare}" fill="#2c1a62" opacity="0.72" />
-  <path d="{dark}" fill="#3a2890" opacity="0.54" />
-  <path d="{edges}" fill="none" stroke="#ffe4f6" stroke-width="1" opacity="0.6" />
-  <path d="{rel(main)}" fill="none" stroke="url(#rimLight)" stroke-width="1.3" opacity="0.8" />
+  <path d="{body(main)}" fill="url(#snowShade)" />
+  <path d="{dim_main}" fill="url(#alpenglow)" fill-rule="evenodd" opacity="0.3" />
+  <path d="{lit_main}" fill="url(#alpenglow)" fill-rule="evenodd" />
+  <path d="{high_main}" fill="url(#glint)" fill-rule="evenodd" />
+  <path d="{rock_main}" fill="url(#rock)" fill-rule="evenodd" />
+  <path d="{rel(main)}" fill="none" stroke="url(#rimLight)" stroke-width="1.2" />
   <!-- Haze in the valleys, then the nearer ridge -->
   <rect x="0" y="330" width="1920" height="150" fill="url(#fogBand)" opacity="0.8" />
   <path d="{body(mid)}" fill="url(#mtnFar)" />
-  <path d="{snow_mid}" fill="url(#alpenglow)" opacity="0.62" />
-  <path d="{dark_mid}" fill="#1d1148" opacity="0.4" />
-  <path d="{rel(mid)}" fill="none" stroke="url(#rimLight)" stroke-width="1" opacity="0.55" />
+  <path d="{lit_mid}" fill="#a884dc" fill-rule="evenodd" opacity="0.3" />
+  <path d="{rel(mid)}" fill="none" stroke="url(#ridgeFade)" stroke-width="1" opacity="0.55" />
   <!-- Pre-Alps in front, darker, with streaks of snow -->
   <rect x="0" y="300" width="1920" height="180" fill="url(#fogBand)" opacity="0.7" />
   <path d="{body(fore)}" fill="url(#mtnFore)" />
-  <path d="{snow(fore, 23, 84.0, 96.0)[0]}" fill="url(#alpenglow)" opacity="0.5" />
-  <path d="{rel(fore)}" fill="none" stroke="url(#rimLight)" stroke-width="1" opacity="0.45" />
+  <path d="{snow(fore, 23, 84.0, 96.0)[0]}" fill="url(#alpenglow)" opacity="0.28" />
+  <path d="{rel(fore)}" fill="none" stroke="url(#ridgeFade)" stroke-width="1" opacity="0.45" />
   <!-- Evening fog at the foot of the mountains -->
   <rect x="0" y="392" width="1920" height="84" fill="url(#fogBand)" />
   <!-- Foothills and firs -->

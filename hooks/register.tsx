@@ -64,7 +64,20 @@ const mood = atom({ plugin: 'neon-synthwave', key: 'mood' } as const, { mode: 'i
 
 // Working: the wheels roll and the cyan underglow breathes.
 const WORKING_CSS =
-  '.tread { animation: treadRoll 0.4s linear infinite; }' +
+  // Only transform and opacity move here: the graphics card carries those without painting
+  // the scene again. Anything else (dash offsets, widths, colors) repaints all of it.
+  // Seen from behind, a rolling tire's tread climbs. One chevron is 10 high.
+  '.tread { animation: treadRoll 0.13s linear infinite; }' +
+  '@keyframes treadRoll { to { transform: translateY(-10px); } }' +
+  '.chassis { animation: ride 1.3s ease-in-out infinite; }' +
+  '@keyframes ride { 0%, 100% { transform: translate(0, 0); } 18% { transform: translate(0.3px, -1.1px); } 34% { transform: translate(0, 0.5px); } 55% { transform: translate(-0.4px, -0.7px); } 78% { transform: translate(0, 0.6px); } }' +
+  // The road comes on in true perspective: at a steady speed the distance on screen goes
+  // with 1/z. Each stop halves z, so the same curve fits every stretch between two stops.
+  '.still { opacity: 0; }' +
+  '.run { animation: runRow 3.75s cubic-bezier(0.333, 0.167, 0.667, 0.333) infinite; }' +
+  '.run-near { animation-name: runNear; }' +
+  '@keyframes runRow { 0% { transform: translateY(76px); opacity: 0; } 53.33% { transform: translateY(152px); opacity: 1; } 80% { transform: translateY(304px); opacity: 1; } 93.33% { transform: translateY(608px); opacity: 1; } 100% { transform: translateY(1216px); opacity: 1; } }' +
+  '@keyframes runNear { 0% { transform: scale(0.125); opacity: 0; } 53.33% { transform: scale(0.25); opacity: 1; } 80% { transform: scale(0.5); opacity: 1; } 93.33% { transform: scale(1); opacity: 1; } 100% { transform: scale(2); opacity: 1; } }' +
   '.ug-cyan { animation: ugBreathe 2.4s ease-in-out infinite alternate; }' +
   '@keyframes ugBreathe { from { opacity: 0.35; } to { opacity: 1; } }' +
   // The stars above the sun twinkle, staggered. Tiny dots in the right third only.
@@ -72,10 +85,10 @@ const WORKING_CSS =
   '.tw-b { animation: twinkle 3.6s ease-in-out -1.3s infinite alternate; }' +
   '.tw-c { animation: twinkle 4.4s ease-in-out -2.2s infinite alternate; }' +
   '@keyframes twinkle { from { opacity: 1; } to { opacity: 0.15; } }' +
-  // The conduits carry power to the reactor: a faint cyan glow and pulses running up them.
+  // The conduits carry power to the reactor: a faint cyan glow and dots of light climbing them.
   '.cable-glow { animation: ugBreathe 2.4s ease-in-out infinite alternate; }' +
-  '.cable-flow { opacity: 1; stroke-dasharray: 5 13; animation: cableFlow 1.1s linear infinite; }' +
-  '@keyframes cableFlow { to { stroke-dashoffset: 18; } }'
+  '.pulse { animation: climb 1.4s linear infinite; }' +
+  '@keyframes climb { 0% { transform: translate(862.0px, 580.0px); opacity: 0; } 12.5% { transform: translate(845.7px, 571.2px); opacity: 1; } 25% { transform: translate(838.3px, 554.4px); opacity: 1; } 37.5% { transform: translate(837.2px, 535.7px); opacity: 1; } 50% { transform: translate(836.2px, 517.0px); opacity: 1; } 62.5% { transform: translate(839.5px, 498.8px); opacity: 1; } 75% { transform: translate(850.5px, 483.8px); opacity: 1; } 87.5% { transform: translate(866.2px, 473.8px); opacity: 1; } 100% { transform: translate(884.0px, 468.0px); opacity: 0; } }'
 
 // Done: a time jump. Jagged bolts crackle around the car in three short bursts while the
 // reactor brightens, then one cyan jump flash, then the brake lights flare over a cyan
@@ -141,15 +154,14 @@ const DONE_CSS =
   '@keyframes cableSurge { 0% { opacity: 0; } 34% { opacity: 0.7; } 44% { opacity: 1; } 100% { opacity: 0; } }' +
   '@keyframes shootStar { 0% { transform: translate(1900px, 40px); opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translate(1340px, 211px); opacity: 0; } }'
 
-// Error: the hazard lights blink three times, once a second, over a red underglow.
+// Error: brake lights, underglow and conduits swell red three times, about once a second,
+// then stay lit at a low red until the next message. No amber: that means waiting.
 const ERROR_CSS =
-  '.hazard { animation: hazardBlink 1s steps(1, end) 3 both; }' +
-  '@keyframes hazardBlink { 0% { opacity: 1; } 50% { opacity: 0; } }' +
-  '.ug-red { animation: redGlow 3.4s ease-in-out 1 both; }' +
+  '.brake, .ug-red { animation: errorPulse 3.4s ease-in-out 1 both; }' +
+  '.cable-glow, .cable-flow { stroke: #f43f5e; animation: errorPulse 3.4s ease-in-out 1 both; }' +
+  '@keyframes errorPulse { 0% { opacity: 0; } 10% { opacity: 1; } 24% { opacity: 0.25; } 38% { opacity: 1; } 52% { opacity: 0.25; } 66% { opacity: 1; } 100% { opacity: 0.5; } }' +
   '.star-field { animation: starDim 3.4s ease-in-out 1 both; }' +
-  '@keyframes starDim { 0% { opacity: 1; } 25% { opacity: 0.2; } 100% { opacity: 1; } }' +
-  '.cable-glow, .cable-flow { stroke: #f43f5e; animation: redGlow 3.4s ease-in-out 1 both; }' +
-  '@keyframes redGlow { 0% { opacity: 0; } 15% { opacity: 0.9; } 80% { opacity: 0.6; } 100% { opacity: 0; } }'
+  '@keyframes starDim { 0% { opacity: 1; } 25% { opacity: 0.2; } 100% { opacity: 1; } }'
 
 // Waiting on the person (a permission or sandbox prompt): the car stands still with its
 // hazard lights blinking, one blink every 1.2 s, until the prompt is answered.
@@ -189,7 +201,7 @@ const ALT: Record<Mood['mode'], string> = {
   working: 'The car drives with a cyan underglow while Claude is working',
   done: 'The car brakes and flashes cyan: the turn is finished',
   waiting: 'The car waits with its hazard lights blinking: Claude needs your approval',
-  error: 'The car blinks its hazard lights over a red glow: the turn ended with an error',
+  error: 'The car glows red: the turn ended with an error',
 }
 
 export const register: Register = on => {

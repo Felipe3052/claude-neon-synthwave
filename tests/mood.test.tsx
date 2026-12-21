@@ -28,6 +28,9 @@ test('the backdrop follows the agent: working, then done, then error', async ($,
 
   await $.turn.start(start)
   expect(await sceneSource($)).toContain('ugBreathe')
+  // Driving may only move and fade: a dash offset repaints the whole scene every frame.
+  expect(await sceneSource($)).toContain('runNear')
+  expect(await sceneSource($)).not.toContain('stroke-dashoffset')
 
   await $.turn.complete(finish('answer'))
   const done = await sceneSource($)
@@ -37,11 +40,14 @@ test('the backdrop follows the agent: working, then done, then error', async ($,
 
   await $.turn.start(start)
   await $.turn.complete(finish('error'))
-  expect(await sceneSource($)).toContain('hazardBlink')
+  const failed = await sceneSource($)
+  expect(failed).toContain('errorPulse')
+  expect(failed).not.toContain('hazardBlink')
 
   await $.turn.start(start)
   await $.turn.complete(finish('aborted'))
   const idle = await sceneSource($)
+  expect(idle).not.toContain('errorPulse')
   expect(idle).not.toContain('hazardBlink')
   expect(idle).not.toContain('brakeTap')
 })
@@ -97,7 +103,7 @@ test('the lights a status switches on are in the scene', async ($) => {
   expect(scene).not.toContain('infinite;')
 })
 
-test('the scene stays under the size the desktop app redraws', async ($) => {
+test('the scene stays under the size the desktop app redraws', async ($, on) => {
   const sceneSource = async (_: unknown): Promise<string> => {
     const ui = await $.ui.mount(BACKDROP)
     const svg = await ui.find({ type: 'Svg' })
@@ -105,7 +111,14 @@ test('the scene stays under the size the desktop app redraws', async ($) => {
 
     return JSON.stringify(svg)
   }
+  on('turn.start', (_, e) => ({ turnId: e.turnId }) as never)
+  on('turn.complete', () => ({ text: '' }))
+  // The app rewrites a still scene and drops it past 131,072 characters. This one is mostly
+  // long paths, which hardly grow: measured in a browser, done (the longest) goes from
+  // 86,000 to about 92,000. 95,000 as source keeps a wide margin.
+  await $.turn.start(start)
+  await $.turn.complete(finish('answer'))
   const longest = await sceneSource($)
-  expect(longest.length < 55000).toBe(true)
+  expect(longest).toContain('brakeTap')
+  expect(longest.length < 95000).toBe(true)
 })
-

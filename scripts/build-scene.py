@@ -12,7 +12,6 @@ scene/backdrop.svg itself is kept light: no blur filters or masks (glows are gra
 and nothing moves at rest: the car's lights (underglow, brake, hazard) and rolling tires
 show the agent's status, lit by the status effects in hooks/register.tsx.
 - removes the periodic time-jump flash: in Claude that glow now means "turn finished"
-- adds a still perspective grid across the floor
 """
 import json
 import pathlib
@@ -38,16 +37,32 @@ s = swap(s, ".time-flash { animation: timeJumpFlash 10s ease-in-out infinite; }"
 s = swap(s, ".jump-arc { opacity: 0; animation: timeJumpArc 10s ease-in-out infinite; }", ".jump-arc { opacity: 0; }")
 s = re.sub(r"@keyframes timeJump(Flash|Arc) \{.*?\n      \}", "", s, flags=re.S)
 
-# Still perspective grid across the whole floor.
-rest_ys = [482, 494, 511, 535, 568, 612, 672, 750, 850, 980]
-rest = '<g class="rest-grid" stroke="#ff45a8" stroke-width="2.2" opacity="0.8">' + "".join(
-    f'<line x1="0" y1="{y}" x2="1920" y2="{y}" />' for y in rest_ys
-) + "</g>"
-s = swap(s, '<!-- Outer perspective grid rays -->' if '<!-- Outer' in s else '<g stroke="#22d3ee" stroke-width="1.9" opacity="0.58">',
-         rest + '<g stroke="#22d3ee" stroke-width="1.9" opacity="0.58">')
-
 s = re.sub(r">\s+<", "><", s)
 s = re.sub(r"\s{2,}", " ", s).strip()
+
+# Same picture in fewer characters: runs of plain lines (no style of their own, so nothing
+# is lost) become one path, and tags close without a space.
+LINE = r'<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)" ?/>'
+s = re.sub(
+    f"(?:{LINE}){{2,}}",
+    lambda m: '<path d="' + "".join(f"M{a} {b}L{c} {d}" for a, b, c, d in re.findall(LINE, m.group(0))) + '"/>',
+    s,
+)
+s = s.replace('" />', '"/>')
+s = re.sub(r"(?<=[;{}]) | (?=[{}])", "", s[: s.index("</style>")]) + s[s.index("</style>") :]
+
+# Leave out what nothing uses any more: gradients no shape or status effect points to, and
+# reduced-motion selectors for classes that are gone.
+effects = (root / "hooks" / "register.tsx").read_text(encoding="utf-8")
+for kind, name in re.findall(r'<(linearGradient|radialGradient|clipPath|filter) id="([^"]+)"', s):
+    if f"#{name})" not in s + effects:
+        s = re.sub(rf'<{kind} id="{name}".*?</{kind}>', "", s, count=1, flags=re.S)
+used = set(" ".join(re.findall(r'class="([^"]+)"', s + effects)).split())
+s = re.sub(
+    r"(\(prefers-reduced-motion: reduce\)\{)([^{]*)\{",
+    lambda m: m.group(1) + ",".join(c for c in re.split(r",\s*", m.group(2).strip()) if c[1:] in used) + "{",
+    s,
+)
 
 if "<!--" in s or "--" in s.replace("stroke-dasharray", ""):
     raise SystemExit("a comment marker survived")

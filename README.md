@@ -16,10 +16,10 @@ seen from Bern, a time-machine car on the road, and status lights.
 | Status | The car |
 |---|---|
 | **Idle** | parked, taillights on |
-| **Working** | wheels roll, cyan underglow pulses, power runs up the cables, stars twinkle |
-| **Waiting** for your approval | hazard lights and cables blink amber until you answer |
+| **Working** | the road rushes by, wheels roll, cyan underglow pulses, power climbs the cables, stars twinkle |
+| **Waiting** for your approval | hazard lights, underglow and cables blink amber until you answer |
 | **Done** | lightning time jump, the cables surge, brake lights, a shooting star, and a warp sound if theme sound is on |
-| **Error** | hazard lights blink three times, red glow on the road and the cables, the sky dims |
+| **Error** | brake lights, underglow and cables swell red three times, then keep a faint glow until your next message; the sky dims |
 
 In the app, done and error play once; the clips here repeat them.
 
