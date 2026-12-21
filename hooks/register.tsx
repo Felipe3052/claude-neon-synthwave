@@ -155,6 +155,7 @@ const ERROR_CSS =
 // hazard lights blinking, one blink every 1.2 s, until the prompt is answered.
 const WAITING_CSS =
   '.hazard { animation: hazardBlink 1.2s steps(1, end) infinite; }' +
+  '.ug-amber { animation: hazardBlink 1.2s steps(1, end) infinite; }' +
   '.cable-glow, .cable-flow { stroke: #fbbf24; animation: hazardBlink 1.2s steps(1, end) infinite; }' +
   '@keyframes hazardBlink { 0% { opacity: 1; } 50% { opacity: 0; } }'
 
